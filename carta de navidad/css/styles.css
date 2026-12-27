@@ -1,0 +1,971 @@
+/* ============================================================
+   Árbol de Recuerdos — Navidad 2026
+   Estética: Noche invernal aterciopelada + Carta de pergamino
+   ============================================================ */
+
+:root {
+  --bg-deep: #050c1a;
+  --gold-bright: #f4d284;
+  --gold: #d9aa4e;
+  --gold-dim: rgba(235, 198, 118, 0.38);
+  --crimson: #8f1a2b;
+  --crimson-deep: #5e0e1b;
+  --pine: #154d36;
+  --cream: #fbf4e6;
+  --cream-mid: #f3e6cc;
+  --cream-edge: #e2cfa9;
+  --ink: #352418;
+  --ink-soft: #5f4736;
+  --glass-bg: rgba(9, 20, 39, 0.56);
+  --glass-border: rgba(240, 210, 140, 0.28);
+  --font-display: 'Playfair Display', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-script: 'Great Vibes', 'Snell Roundhand', 'Apple Chancery', 'Zapfino', cursive;
+  --font-body: 'Lora', 'Palatino Linotype', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: #f8f2e6;
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Lienzos principales */
+#tree-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+}
+
+#tree-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#snow-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+
+body.letter-open #snow-canvas {
+  z-index: 49;
+}
+
+/* ============================================================
+   Pantalla de carga suave
+   ============================================================ */
+.loader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: radial-gradient(circle at 50% 42%, #132746 0%, #050c1a 72%);
+  transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+
+.loader-overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-star {
+  font-size: 2.6rem;
+  color: var(--gold-bright);
+  text-shadow: 0 0 28px rgba(255, 208, 108, 0.85);
+  animation: pulseStar 1.8s ease-in-out infinite;
+}
+
+.loader-title {
+  font-family: var(--font-script);
+  font-size: clamp(2rem, 5vw, 3rem);
+  color: var(--gold-bright);
+  letter-spacing: 0.02em;
+}
+
+.loader-sub {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: rgba(248, 240, 224, 0.72);
+  font-style: italic;
+}
+
+@keyframes pulseStar {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; }
+  50% { transform: scale(1.18) rotate(12deg); opacity: 1; }
+}
+
+/* ============================================================
+   HUD Minimalista sobre la escena 3D
+   ============================================================ */
+.hud-header {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  z-index: 20;
+  pointer-events: none;
+  max-width: 430px;
+}
+
+.brand-title {
+  font-family: var(--font-script);
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  line-height: 1.02;
+  color: var(--gold-bright);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.68), 0 0 28px rgba(240, 194, 96, 0.35);
+  font-weight: 400;
+}
+
+.brand-sub {
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-style: italic;
+  color: rgba(248, 240, 224, 0.82);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+}
+
+.hud-controls {
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f8eed8;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+.hud-btn:hover {
+  border-color: rgba(244, 210, 132, 0.68);
+  background: rgba(18, 36, 68, 0.76);
+  transform: translateY(-1px);
+}
+
+.hud-btn.active {
+  border-color: rgba(244, 210, 132, 0.78);
+  background: rgba(143, 26, 43, 0.68);
+  color: #fff6df;
+}
+
+.hud-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.hud-btn-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(244, 210, 132, 0.22);
+  color: var(--gold-bright);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Etiqueta flotante al pasar el cursor por una esfera */
+.hover-pill {
+  position: fixed;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  z-index: 25;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(8, 18, 36, 0.8);
+  border: 1px solid rgba(244, 210, 132, 0.52);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff6e4;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.hover-pill.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.hover-pill .dot {
+  color: var(--gold-bright);
+}
+
+/* Pie inferior minimalista */
+.hud-footer {
+  position: fixed;
+  bottom: 18px;
+  left: 24px;
+  right: 24px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.hud-hint {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(8, 18, 36, 0.46);
+  border: 1px solid rgba(244, 210, 132, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.78rem;
+  color: rgba(244, 236, 218, 0.8);
+  transition: opacity 0.4s ease;
+}
+
+.hud-progress {
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(8, 18, 36, 0.56);
+  border: 1px solid rgba(244, 210, 132, 0.26);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.78rem;
+  color: var(--gold-bright);
+  letter-spacing: 0.02em;
+}
+
+/* ============================================================
+   Panel lateral de Galería ("Recuerdos")
+   ============================================================ */
+.gallery-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(3, 8, 18, 0.58);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.gallery-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.gallery-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  width: min(420px, 92vw);
+  background: linear-gradient(180deg, rgba(10, 22, 43, 0.96) 0%, rgba(7, 15, 30, 0.98) 100%);
+  border-left: 1px solid rgba(244, 210, 132, 0.3);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(102%);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gallery-drawer.open {
+  transform: translateX(0);
+}
+
+.gallery-header {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid rgba(244, 210, 132, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gallery-header h2 {
+  font-family: var(--font-script);
+  font-size: 2rem;
+  font-weight: 400;
+  color: var(--gold-bright);
+}
+
+.gallery-header p {
+  font-size: 0.78rem;
+  color: rgba(245, 236, 215, 0.68);
+  margin-top: 2px;
+}
+
+.icon-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 210, 132, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8eed8;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.icon-close:hover {
+  background: rgba(143, 26, 43, 0.72);
+  transform: rotate(90deg);
+}
+
+.gallery-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 11px;
+  align-content: start;
+}
+
+.gallery-item {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(235, 198, 118, 0.45);
+  cursor: pointer;
+  background: #0d1c36;
+  padding: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.gallery-item:hover {
+  transform: scale(1.07);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(244, 210, 132, 0.45);
+}
+
+.gallery-item.opened {
+  border-color: #f5d88f;
+}
+
+.gallery-item.opened::after {
+  content: '★';
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  font-size: 0.72rem;
+  color: #ffe08a;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-item .video-chip {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(130, 20, 32, 0.9);
+  border: 1px solid rgba(255, 224, 145, 0.85);
+  color: #fff6de;
+  font-size: 0.62rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   MODAL CARTA DE NAVIDAD (Pergamino vintage + Foto + Mensaje)
+   ============================================================ */
+.letter-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 3vw, 28px);
+  background: radial-gradient(circle at 50% 45%, rgba(16, 32, 60, 0.72) 0%, rgba(3, 8, 18, 0.88) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.42s ease, visibility 0.42s ease;
+}
+
+.letter-modal.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.letter-stage {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  max-height: 92vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Papel pergamino de carta */
+.letter-paper {
+  position: relative;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 10px;
+  padding: clamp(24px, 4vw, 44px) clamp(20px, 4vw, 46px) clamp(26px, 3.8vw, 40px);
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(255, 255, 255, 0.62), transparent 52%),
+    radial-gradient(ellipse at 85% 88%, rgba(214, 184, 134, 0.34), transparent 55%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(155, 118, 68, 0.025) 0px,
+      rgba(155, 118, 68, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(155deg, #fdf8ec 0%, var(--cream) 45%, var(--cream-mid) 82%, #e9d7b5 100%);
+  box-shadow:
+    0 32px 90px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(176, 134, 66, 0.42),
+    inset 0 0 55px rgba(168, 126, 62, 0.2),
+    inset 0 0 0 12px rgba(255, 251, 240, 0.32);
+  transform: translateY(28px) scale(0.92) rotate(-1.2deg);
+  opacity: 0;
+  transition: transform 0.56s cubic-bezier(0.18, 0.92, 0.24, 1), opacity 0.42s ease;
+  user-select: text;
+}
+
+.letter-modal.open .letter-paper {
+  transform: translateY(0) scale(1) rotate(0deg);
+  opacity: 1;
+}
+
+/* Marco fino interior dorado estilo carta clásica */
+.letter-paper::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(168, 122, 48, 0.34);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.letter-paper::after {
+  content: '';
+  position: absolute;
+  inset: 19px;
+  border: 1px dashed rgba(168, 122, 48, 0.2);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* Esquinas doradas ornamentales */
+.corner-filigree {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  color: rgba(168, 122, 44, 0.58);
+  z-index: 2;
+}
+.corner-tl { top: 8px; left: 8px; }
+.corner-tr { top: 8px; right: 8px; transform: scaleX(-1); }
+.corner-bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+.corner-br { bottom: 8px; right: 8px; transform: scale(-1); }
+
+/* Botón cerrar carta */
+.letter-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(143, 26, 43, 0.3);
+  background: rgba(255, 250, 240, 0.86);
+  color: var(--crimson-deep);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.letter-close:hover {
+  background: var(--crimson);
+  color: #fff8eb;
+  transform: rotate(90deg);
+}
+
+/* Encabezado postal de la carta */
+.letter-top-meta {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 44px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid rgba(168, 122, 48, 0.24);
+  padding-bottom: 14px;
+}
+
+.letter-postmark-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.letter-eyebrow {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--crimson);
+}
+
+.letter-date {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.vintage-stamp {
+  width: 72px;
+  height: 54px;
+  border: 2px dotted rgba(143, 26, 43, 0.45);
+  background: linear-gradient(145deg, rgba(255, 248, 232, 0.9), rgba(238, 220, 185, 0.75));
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(4deg);
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(80, 50, 20, 0.12);
+}
+
+.vintage-stamp .stamp-icon {
+  font-size: 1.15rem;
+  color: var(--pine);
+  line-height: 1;
+}
+
+.vintage-stamp .stamp-text {
+  font-family: var(--font-ui);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--crimson);
+  margin-top: 2px;
+  text-align: center;
+}
+
+/* Contenido principal en 2 columnas: Foto + Mensaje */
+.letter-body-grid {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(240px, 44%) 1fr;
+  gap: clamp(22px, 3.6vw, 40px);
+  align-items: center;
+}
+
+/* Marco estilo fotografía Polaroid / postal pegada con cinta */
+.photo-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  background: #fffdf7;
+  padding: 12px 12px 18px;
+  border-radius: 3px;
+  box-shadow:
+    0 12px 30px rgba(68, 42, 16, 0.22),
+    0 2px 5px rgba(68, 42, 16, 0.14);
+  transform: rotate(-1.8deg);
+  transition: transform 0.35s ease;
+}
+
+.photo-frame:hover {
+  transform: rotate(0deg) scale(1.015);
+}
+
+.photo-tape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%) rotate(2.5deg);
+  width: 92px;
+  height: 24px;
+  background: rgba(235, 214, 168, 0.7);
+  border-left: 1px dashed rgba(180, 148, 92, 0.38);
+  border-right: 1px dashed rgba(180, 148, 92, 0.38);
+  box-shadow: 0 2px 6px rgba(68, 42, 16, 0.1);
+  pointer-events: none;
+}
+
+.photo-media-box {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  max-height: 54vh;
+  margin: 0 auto;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #1f1712;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-media-box img,
+.photo-media-box video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 54vh;
+  object-fit: contain;
+}
+
+.photo-caption {
+  margin-top: 10px;
+  text-align: center;
+  font-family: var(--font-script);
+  font-size: 1.32rem;
+  color: var(--ink-soft);
+  line-height: 1.1;
+}
+
+/* Columna del mensaje de la carta */
+.letter-message-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.letter-heading {
+  font-family: var(--font-script);
+  font-size: clamp(2.05rem, 3.8vw, 2.9rem);
+  font-weight: 400;
+  color: var(--crimson);
+  line-height: 1.08;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.letter-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+  font-size: 0.9rem;
+}
+
+.letter-divider::before,
+.letter-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(168, 122, 48, 0.45), transparent);
+}
+
+.letter-text {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  line-height: 1.78;
+  color: var(--ink);
+  letter-spacing: 0.005em;
+}
+
+.letter-closing {
+  margin-top: 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.letter-sign {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.letter-sign-line {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.letter-signature {
+  font-family: var(--font-script);
+  font-size: 2rem;
+  color: var(--crimson-deep);
+  line-height: 1.05;
+}
+
+/* Sello de lacre rojo navideño */
+.wax-seal {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background:
+    radial-gradient(circle at 32% 28%, #c93344 0%, #98192b 48%, #5e0d19 100%);
+  box-shadow:
+    0 6px 14px rgba(70, 14, 22, 0.42),
+    inset 0 2px 5px rgba(255, 190, 190, 0.3),
+    inset 0 -3px 8px rgba(40, 4, 10, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-10deg);
+}
+
+.wax-seal::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 222, 168, 0.38);
+}
+
+.wax-seal span {
+  font-size: 1.45rem;
+  color: rgba(255, 232, 185, 0.92);
+  text-shadow: 0 1px 2px rgba(40, 4, 10, 0.7);
+}
+
+.letter-ps {
+  font-family: var(--font-body);
+  font-size: 0.87rem;
+  font-style: italic;
+  color: var(--ink-soft);
+  padding-top: 10px;
+  border-top: 1px dashed rgba(168, 122, 48, 0.3);
+}
+
+/* Navegación inferior de cartas */
+.letter-nav {
+  position: relative;
+  z-index: 3;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(168, 122, 48, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.letter-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(143, 26, 43, 0.3);
+  background: rgba(255, 250, 240, 0.78);
+  color: var(--crimson-deep);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.letter-nav-btn:hover {
+  background: var(--crimson);
+  color: #fff8eb;
+  transform: translateY(-1px);
+}
+
+.letter-counter {
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+/* Mensaje si WebGL no está disponible */
+.webgl-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  background: radial-gradient(circle at center, #142a4d 0%, #050c1a 80%);
+  color: #f8eed8;
+  gap: 14px;
+}
+
+.webgl-fallback button {
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-bright);
+  background: var(--crimson);
+  color: #fff8eb;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+/* ============================================================
+   Responsive (Móvil / Tablet)
+   ============================================================ */
+@media (max-width: 760px) {
+  .hud-header {
+    top: 14px;
+    left: 14px;
+    max-width: 55vw;
+  }
+
+  .hud-controls {
+    top: 14px;
+    right: 14px;
+    gap: 6px;
+  }
+
+  .hud-btn {
+    padding: 8px 11px;
+    font-size: 0.76rem;
+  }
+
+  .hud-btn .btn-label {
+    display: none;
+  }
+
+  .hud-footer {
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hud-hint {
+    font-size: 0.72rem;
+    text-align: center;
+  }
+
+  .letter-body-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .photo-frame {
+    max-width: 340px;
+    margin: 0 auto;
+    width: 100%;
+    transform: rotate(-0.8deg);
+  }
+
+  .letter-paper {
+    padding: 22px 18px 22px;
+  }
+
+  .letter-paper::before { inset: 9px; }
+  .letter-paper::after { inset: 13px; }
+
+  .letter-close {
+    top: 14px;
+    right: 14px;
+  }
+
+  .letter-nav-btn {
+    padding: 7px 12px;
+    font-size: 0.8rem;
+  }
+
+  .wax-seal {
+    width: 52px;
+    height: 52px;
+  }
+
+  .gallery-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-paper,
+  .gallery-drawer,
+  .loader-star {
+    animation: none !important;
+    transition-duration: 0.15s !important;
+  }
+}
